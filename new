@@ -1,0 +1,148 @@
+import React, { useRef, Suspense } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
+import {
+  OrbitControls,
+  PerspectiveCamera,
+  Float,
+  Stars,
+  Text,
+  Environment,
+  useGLTF,
+} from '@react-three/drei'
+import * as THREE from 'three'
+
+/* =========================
+   REAL 3D CAR COMPONENT
+========================= */
+const RealCar = () => {
+  const ref = useRef()
+  const { scene } = useGLTF('/models/car.glb')
+
+  useFrame((state) => {
+    const t = state.clock.getElapsedTime()
+    if (ref.current) {
+      ref.current.rotation.y = t * 0.25
+    }
+  })
+
+  // Optional subtle emissive boost
+  scene.traverse((child) => {
+    if (child.isMesh && child.material) {
+      child.material.envMapIntensity = 1.5
+    }
+  })
+
+  return (
+    <Float speed={1.4} rotationIntensity={0.3} floatIntensity={0.5}>
+      <primitive
+        ref={ref}
+        object={scene}
+        scale={1.2}
+        position={[0, -0.6, 0]}
+      />
+    </Float>
+  )
+}
+
+useGLTF.preload('/models/car.glb')
+
+/* =========================
+   SCENE
+========================= */
+const Scene = () => {
+  return (
+    <>
+      <PerspectiveCamera makeDefault position={[3, 2, 6]} fov={50} />
+      <OrbitControls enableZoom={false} enablePan={false} />
+
+      {/* LIGHTING */}
+      <ambientLight intensity={0.4} />
+
+      <directionalLight
+        position={[6, 6, 6]}
+        intensity={3}
+        castShadow
+      />
+
+      <spotLight
+        position={[-5, 6, 4]}
+        intensity={4}
+        angle={0.35}
+        penumbra={1}
+        color="#FF4500"
+      />
+
+      <pointLight
+        position={[0, 1, -5]}
+        intensity={2}
+        color="#4A5D23"
+      />
+
+      {/* ENVIRONMENT REFLECTIONS */}
+      <Environment preset="night" />
+
+      {/* STARS */}
+      <Stars
+        radius={100}
+        depth={50}
+        count={4000}
+        factor={4}
+        saturation={0}
+        fade
+      />
+
+      {/* BACKGROUND TEXT */}
+      <group position={[0, 1.2, -3]}>
+        <Float speed={2} rotationIntensity={0.1} floatIntensity={0.4}>
+          <Text
+            fontSize={4}
+            letterSpacing={-0.05}
+            color="#2a3812"
+            anchorX="center"
+            anchorY="middle"
+          >
+            UTOPIA
+          </Text>
+        </Float>
+      </group>
+
+      {/* CAR */}
+      <Suspense fallback={null}>
+        <RealCar />
+      </Suspense>
+    </>
+  )
+}
+
+/* =========================
+   PAGE
+========================= */
+const UtopiaCarPage = () => {
+  return (
+    <div className="relative w-full h-screen bg-black overflow-hidden">
+      {/* 3D LAYER */}
+      <div className="absolute inset-0 z-0">
+        <Canvas>
+          <color attach="background" args={['#0b0b0b']} />
+          <Scene />
+        </Canvas>
+      </div>
+
+      {/* UI LAYER */}
+      <div className="absolute inset-0 z-10 flex flex-col items-center justify-end pb-24 pointer-events-none">
+        <div className="relative group pointer-events-auto cursor-pointer">
+          <div className="absolute -inset-2 bg-[#FF4500] blur-xl opacity-30 group-hover:opacity-60 transition-opacity duration-300" />
+          <button className="relative bg-[#FF4500] text-[#2a1a0a] font-black italic text-4xl md:text-6xl px-12 py-4 transform -skew-x-12 hover:scale-105 transition-transform duration-150">
+            JOIN THE RAGE
+          </button>
+        </div>
+
+        <div className="mt-8 font-mono text-[#4A5D23] text-xs uppercase tracking-[0.5em] opacity-80">
+          /// System Override /// Cactus Jack Corp
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default UtopiaCarPage
